@@ -1,5 +1,9 @@
 from dataclasses import dataclass
 
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 #########################
 # Config
 #########################
@@ -24,4 +28,20 @@ class Config:
     @property
     def head_dim(self) -> int:
         return self.d_model // self.n_heads
+
+#############################
+# RMSNorm
+#############################
+
+class RMSNorm(nn.Module):
+    def __init__(self, dim: int, eps: float = 1e-6):
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.ones(dim))
+
+    def forward(self, x):
+        # compute in fp32 for stability, cast back
+        x_f = x.float()
+        x_f = x_f * torch.rsqrt(x_f.pow(2).mean(-1, keepdim=True) + self.eps)
+        return (x_f * self.weight.float()).type_as(x)
 
