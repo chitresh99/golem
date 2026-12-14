@@ -156,9 +156,11 @@ class SwiGLU(nn.Module):
     def forward(self, x):
         return self.down(F.silu(self.gate(x)) * self.up(x))
 
+
 ##########################
 # MOE
 ##########################
+
 
 class MoE(nn.Module):
     def __init__(self, cfg: Config):
@@ -166,15 +168,17 @@ class MoE(nn.Module):
         self.top_k = cfg.top_k
         self.n_experts = cfg.n_experts
         self.router = nn.Linear(cfg.d_model, cfg.n_experts, bias=False)
-        self.experts = nn.ModuleList([SwiGLU(cfg.d_model, cfg.d_ff) for _ in range(cfg.n_experts)])
+        self.experts = nn.ModuleList(
+            [SwiGLU(cfg.d_model, cfg.d_ff) for _ in range(cfg.n_experts)]
+        )
         self.aux_loss = torch.tensor(0.0)
 
     def forward(self, x):
         B, T, D = x.shape
         flat = x.view(-1, D)
-        logits = self.router(flat)                        # (N, E)
+        logits = self.router(flat)  # (N, E)
         probs = logits.softmax(-1)
-        w, idx = probs.topk(self.top_k, dim=-1)           # (N, k)
+        w, idx = probs.topk(self.top_k, dim=-1)  # (N, k)
         w = w / w.sum(-1, keepdim=True)
 
         out = torch.zeros_like(flat)
@@ -183,9 +187,26 @@ class MoE(nn.Module):
             if tok.numel():
                 out.index_add_(0, tok, expert(flat[tok]) * w[tok, slot, None])
 
-        # switch transformer load balancing loss
         frac = F.one_hot(idx, self.n_experts).float().sum(1).mean(0) / self.top_k
         self.aux_loss = self.n_experts * (frac * probs.mean(0)).sum()
         return out.view(B, T, D)
 
+
+###################################
+# Transformer block (pre-norm)
+###################################
+
+
+class Block(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.attn_norm = RMSNorm(cfg.d_model, cfg.norm_eps)
+        self.attn = Attention(cfg)
+        self.mlp_norm = RMSNorm(cfg.d_model, cfg.norm_eps)
+        self.mlp = MoE(cfg) if cfg.n_experts > 0 else SwiGLU(cfg.d_model, cfg.d_ff)
+
+    def forward(self, x, cos, sin, kv_cache=None):
+        x = x + self.attn(self.attn_norm(x), cos, sin, kv_cache)
+        x = x + self.mlp(self.mlp_norm(x))
+        return x
 
