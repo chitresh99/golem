@@ -72,3 +72,86 @@ def rotate_half(x):
 def apply_rope(x, cos, sin):
     # x: (B, H, T, D); cos/sin: (T, D)
     return x * cos[None, None] + rotate_half(x) * sin[None, None]
+
+
+#########################################
+# Grouped-Query Attention
+# with optional QK Norm and KV cache
+#########################################
+
+
+class Attention(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        assert cfg.n_heads % cfg.n_kv_heads == 0
+        self.n_heads = cfg.n_heads
+        self.n_kv = cfg.n_kv_heads
+        self.n_rep = cfg.n_heads // cfg.n_kv_heads
+        self.hd = cfg.head_dim
+
+        self.wq = nn.Linear(cfg.d_model, cfg.n_heads * self.hd, bias=False)
+        self.wk = nn.Linear(cfg.d_model, cfg.n_kv_heads * self.hd, bias=False)
+        self.wv = nn.Linear(cfg.d_model, cfg.n_kv_heads * self.hd, bias=False)
+        self.wo = nn.Linear(cfg.n_heads * self.hd, cfg.d_model, bias=False)
+
+        self.q_norm = RMSNorm(self.hd, cfg.norm_eps) if cfg.qk_norm else nn.Identity()
+        self.k_norm = RMSNorm(self.hd, cfg.norm_eps) if cfg.qk_norm else nn.Identity()
+        self.dropout = cfg.dropout
+
+    def forward(self, x, cos, sin, kv_cache=None):
+        B, T, _ = x.shape
+        q = self.wq(x).view(B, T, self.n_heads, self.hd).transpose(1, 2)
+        k = self.wk(x).view(B, T, self.n_kv, self.hd).transpose(1, 2)
+        v = self.wv(x).view(B, T, self.n_kv, self.hd).transpose(1, 2)
+
+        q, k = self.q_norm(q), self.k_norm(k)
+        q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
+
+        if kv_cache is not None:
+            if kv_cache.get("k") is not None:
+                k = torch.cat([kv_cache["k"], k], dim=2)
+                v = torch.cat([kv_cache["v"], v], dim=2)
+            kv_cache["k"], kv_cache["v"] = k, v
+
+        if self.n_rep > 1:
+            k = k.repeat_interleave(self.n_rep, dim=1)
+            v = v.repeat_interleave(self.n_rep, dim=1)
+
+        is_causal = T > 1
+        if is_causal and k.size(2) != T:
+            S = k.size(2)
+            mask = torch.ones(T, S, dtype=torch.bool, device=x.device).tril(S - T)
+            out = F.scaled_dot_product_attention(
+                q,
+                k,
+                v,
+                attn_mask=mask,
+                dropout_p=self.dropout if self.training else 0.0,
+            )
+        else:
+            out = F.scaled_dot_product_attention(
+                q,
+                k,
+                v,
+                is_causal=is_causal,
+                dropout_p=self.dropout if self.training else 0.0,
+            )
+
+        out = out.transpose(1, 2).contiguous().view(B, T, -1)
+        return self.wo(out)
+
+
+###############################################
+# SwiGLU MLP : down( silu(gate(x)) * up(x) )
+###############################################
+
+
+class SwiGLU(nn.Module):
+    def __init__(self, d_model: int, d_ff: int):
+        super().__init__()
+        self.gate = nn.Linear(d_model, d_ff, bias=False)
+        self.up = nn.Linear(d_model, d_ff, bias=False)
+        self.down = nn.Linear(d_ff, d_model, bias=False)
+
+    def forward(self, x):
+        return self.down(F.silu(self.gate(x)) * self.up(x))
