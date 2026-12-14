@@ -362,108 +362,135 @@ golem was not written by following these papers. They are listed as the original
 | Grouped-query attention | Ainslie et al., 2023 |
 
 ### Citations
-
-```
-@inproceedings{vaswani2017attention,
-    title     = {Attention Is All You Need},
-    author    = {Ashish Vaswani and Noam Shazeer and Niki Parmar and Jakob Uszkoreit and Llion Jones and Aidan N. Gomez and Lukasz Kaiser and Illia Polosukhin},
-    booktitle = {Advances in Neural Information Processing Systems},
-    year      = {2017}
+ 
+```bibtex
+@misc{vaswani2017attention,
+    title   = {Attention Is All You Need},
+    author  = {Ashish Vaswani and Noam Shazeer and Niki Parmar and Jakob Uszkoreit and Llion Jones and Aidan N. Gomez and Lukasz Kaiser and Illia Polosukhin},
+    year    = {2017},
+    eprint  = {1706.03762},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    url     = {https://arxiv.org/abs/1706.03762}
 }
-
+ 
 @misc{shazeer2017outrageously,
-    title         = {Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer},
-    author        = {Noam Shazeer and Azalia Mirhoseini and Krzysztof Maziarz and Andy Davis and Quoc Le and Geoffrey Hinton and Jeff Dean},
-    year          = {2017},
-    eprint        = {1701.06538},
-    archivePrefix = {arXiv}
+    title   = {Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer},
+    author  = {Noam Shazeer and Azalia Mirhoseini and Krzysztof Maziarz and Andy Davis and Quoc Le and Geoffrey Hinton and Jeff Dean},
+    year    = {2017},
+    eprint  = {1701.06538},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.LG},
+    url     = {https://arxiv.org/abs/1701.06538}
 }
-
+ 
 @misc{press2017using,
-    title         = {Using the Output Embedding to Improve Language Models},
-    author        = {Ofir Press and Lior Wolf},
-    year          = {2017},
-    eprint        = {1608.05859},
-    archivePrefix = {arXiv}
+    title   = {Using the Output Embedding to Improve Language Models},
+    author  = {Ofir Press and Lior Wolf},
+    year    = {2017},
+    eprint  = {1608.05859},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    url     = {https://arxiv.org/abs/1608.05859}
 }
-
+ 
 @misc{ramachandran2017searching,
-    title         = {Searching for Activation Functions},
-    author        = {Prajit Ramachandran and Barret Zoph and Quoc V. Le},
-    year          = {2017},
-    eprint        = {1710.05941},
-    archivePrefix = {arXiv}
+    title   = {Searching for Activation Functions},
+    author  = {Prajit Ramachandran and Barret Zoph and Quoc V. Le},
+    year    = {2017},
+    eprint  = {1710.05941},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.NE},
+    url     = {https://arxiv.org/abs/1710.05941}
 }
-
+ 
 @misc{shazeer2019fast,
-    title         = {Fast Transformer Decoding: One Write-Head is All You Need},
-    author        = {Noam Shazeer},
-    year          = {2019},
-    eprint        = {1911.02150},
-    archivePrefix = {arXiv}
+    title   = {Fast Transformer Decoding: One Write-Head is All You Need},
+    author  = {Noam Shazeer},
+    year    = {2019},
+    eprint  = {1911.02150},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.NE},
+    url     = {https://arxiv.org/abs/1911.02150}
 }
-
+ 
 @misc{holtzman2019curious,
-    title         = {The Curious Case of Neural Text Degeneration},
-    author        = {Ari Holtzman and Jan Buys and Li Du and Maxwell Forbes and Yejin Choi},
-    year          = {2019},
-    eprint        = {1904.09751},
-    archivePrefix = {arXiv}
+    title   = {The Curious Case of Neural Text Degeneration},
+    author  = {Ari Holtzman and Jan Buys and Li Du and Maxwell Forbes and Yejin Choi},
+    year    = {2019},
+    eprint  = {1904.09751},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    url     = {https://arxiv.org/abs/1904.09751}
 }
-
+ 
 @misc{zhang2019root,
-    title         = {Root Mean Square Layer Normalization},
-    author        = {Biao Zhang and Rico Sennrich},
-    year          = {2019},
-    eprint        = {1910.07467},
-    archivePrefix = {arXiv}
+    title   = {Root Mean Square Layer Normalization},
+    author  = {Biao Zhang and Rico Sennrich},
+    year    = {2019},
+    eprint  = {1910.07467},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.LG},
+    url     = {https://arxiv.org/abs/1910.07467}
 }
-
+ 
 @misc{shazeer2020glu,
-    title         = {GLU Variants Improve Transformer},
-    author        = {Noam Shazeer},
-    year          = {2020},
-    eprint        = {2002.05202},
-    archivePrefix = {arXiv}
+    title   = {GLU Variants Improve Transformer},
+    author  = {Noam Shazeer},
+    year    = {2020},
+    eprint  = {2002.05202},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.LG},
+    url     = {https://arxiv.org/abs/2002.05202}
 }
-
+ 
 @misc{xiong2020layer,
-    title         = {On Layer Normalization in the Transformer Architecture},
-    author        = {Ruibin Xiong and Yunchang Yang and Di He and Kai Zheng and Shuxin Zheng and Chen Xing and Huishuai Zhang and Yanyan Lan and Liwei Wang and Tie-Yan Liu},
-    year          = {2020},
-    eprint        = {2002.04745},
-    archivePrefix = {arXiv}
+    title   = {On Layer Normalization in the Transformer Architecture},
+    author  = {Ruibin Xiong and Yunchang Yang and Di He and Kai Zheng and Shuxin Zheng and Chen Xing and Huishuai Zhang and Yanyan Lan and Liwei Wang and Tie-Yan Liu},
+    year    = {2020},
+    eprint  = {2002.04745},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.LG},
+    url     = {https://arxiv.org/abs/2002.04745}
 }
-
-@inproceedings{henry2020query,
-    title     = {Query-Key Normalization for Transformers},
-    author    = {Alex Henry and Prudhvi Raj Dachapally and Shubham Shantaram Pawar and Yuxuan Chen},
-    booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2020},
-    pages     = {4246--4253},
-    year      = {2020}
+ 
+@misc{henry2020query,
+    title   = {Query-Key Normalization for Transformers},
+    author  = {Alex Henry and Prudhvi Raj Dachapally and Shubham Pawar and Yuxuan Chen},
+    year    = {2020},
+    eprint  = {2010.04245},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    url     = {https://arxiv.org/abs/2010.04245}
 }
-
+ 
 @misc{fedus2021switch,
-    title         = {Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity},
-    author        = {William Fedus and Barret Zoph and Noam Shazeer},
-    year          = {2021},
-    eprint        = {2101.03961},
-    archivePrefix = {arXiv}
+    title   = {Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity},
+    author  = {William Fedus and Barret Zoph and Noam Shazeer},
+    year    = {2021},
+    eprint  = {2101.03961},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.LG},
+    url     = {https://arxiv.org/abs/2101.03961}
 }
-
+ 
 @misc{su2021roformer,
-    title         = {RoFormer: Enhanced Transformer with Rotary Position Embedding},
-    author        = {Jianlin Su and Yu Lu and Shengfeng Pan and Ahmed Murtadha and Bo Wen and Yunfeng Liu},
-    year          = {2021},
-    eprint        = {2104.09864},
-    archivePrefix = {arXiv}
+    title   = {RoFormer: Enhanced Transformer with Rotary Position Embedding},
+    author  = {Jianlin Su and Yu Lu and Shengfeng Pan and Ahmed Murtadha and Bo Wen and Yunfeng Liu},
+    year    = {2021},
+    eprint  = {2104.09864},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    url     = {https://arxiv.org/abs/2104.09864}
 }
-
+ 
 @misc{ainslie2023gqa,
-    title         = {GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints},
-    author        = {Joshua Ainslie and James Lee-Thorp and Michiel de Jong and Yury Zemlyanskiy and Federico Lebr{\'o}n and Sumit Sanghai},
-    year          = {2023},
-    eprint        = {2305.13245},
-    archivePrefix = {arXiv}
+    title   = {GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints},
+    author  = {Joshua Ainslie and James Lee-Thorp and Michiel de Jong and Yury Zemlyanskiy and Federico Lebr{\'o}n and Sumit Sanghai},
+    year    = {2023},
+    eprint  = {2305.13245},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    url     = {https://arxiv.org/abs/2305.13245}
 }
 ```
