@@ -155,3 +155,37 @@ class SwiGLU(nn.Module):
 
     def forward(self, x):
         return self.down(F.silu(self.gate(x)) * self.up(x))
+
+##########################
+# MOE
+##########################
+
+class MoE(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.top_k = cfg.top_k
+        self.n_experts = cfg.n_experts
+        self.router = nn.Linear(cfg.d_model, cfg.n_experts, bias=False)
+        self.experts = nn.ModuleList([SwiGLU(cfg.d_model, cfg.d_ff) for _ in range(cfg.n_experts)])
+        self.aux_loss = torch.tensor(0.0)
+
+    def forward(self, x):
+        B, T, D = x.shape
+        flat = x.view(-1, D)
+        logits = self.router(flat)                        # (N, E)
+        probs = logits.softmax(-1)
+        w, idx = probs.topk(self.top_k, dim=-1)           # (N, k)
+        w = w / w.sum(-1, keepdim=True)
+
+        out = torch.zeros_like(flat)
+        for e, expert in enumerate(self.experts):
+            tok, slot = (idx == e).nonzero(as_tuple=True)
+            if tok.numel():
+                out.index_add_(0, tok, expert(flat[tok]) * w[tok, slot, None])
+
+        # switch transformer load balancing loss
+        frac = F.one_hot(idx, self.n_experts).float().sum(1).mean(0) / self.top_k
+        self.aux_loss = self.n_experts * (frac * probs.mean(0)).sum()
+        return out.view(B, T, D)
+
+
