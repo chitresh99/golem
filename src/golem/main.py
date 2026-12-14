@@ -315,3 +315,40 @@ class LLM(nn.Module):
         if non_embedding:
             n -= self.embed.weight.numel()
         return n
+
+
+##########################
+# test
+##########################
+
+if __name__ == "__main__":
+    torch.manual_seed(0)
+    for name, cfg in [
+        ("dense", Config(vocab_size=1000, d_model=256, n_layers=4, d_ff=704)),
+        (
+            "moe",
+            Config(
+                vocab_size=1000, d_model=256, n_layers=4, d_ff=352, n_experts=4, top_k=2
+            ),
+        ),
+    ]:
+        model = LLM(cfg)
+        x = torch.randint(0, cfg.vocab_size, (2, 64))
+        y = torch.randint(0, cfg.vocab_size, (2, 64))
+        logits, loss = model(x, y)
+        loss.backward()
+        print(
+            f"[{name}] params={model.num_params()/1e6:.2f}M  logits={tuple(logits.shape)}  "
+            f"loss={loss.item():.3f} (ln V = {math.log(cfg.vocab_size):.3f})"
+        )
+
+        model.eval()
+        seq = torch.randint(0, cfg.vocab_size, (1, 20))
+        caches = [dict(k=None, v=None) for _ in model.layers]
+        model(seq[:, :19], kv_caches=caches, start_pos=0)
+        cached, _ = model(seq[:, 19:], kv_caches=caches, start_pos=19)
+        full, _ = model(seq)
+        print(f"[{name}] kv-cache max diff = {(cached - full).abs().max().item():.2e}")
+
+        out = model.generate(seq[:, :5], max_new_tokens=10, temperature=0.8, top_k=50)
+        print(f"[{name}] generated shape = {tuple(out.shape)}")
