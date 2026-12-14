@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -210,3 +210,108 @@ class Block(nn.Module):
         x = x + self.mlp(self.mlp_norm(x))
         return x
 
+
+#############################
+# model
+#############################
+
+
+class LLM(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.embed = nn.Embedding(cfg.vocab_size, cfg.d_model)
+        self.layers = nn.ModuleList([Block(cfg) for _ in range(cfg.n_layers)])
+        self.norm = RMSNorm(cfg.d_model, cfg.norm_eps)
+        self.lm_head = nn.Linear(cfg.d_model, cfg.vocab_size, bias=False)
+        if cfg.tie_embeddings:
+            self.lm_head.weight = self.embed.weight
+
+        cos, sin = build_rope_cache(cfg.head_dim, cfg.max_seq_len, cfg.rope_theta)
+        self.register_buffer("rope_cos", cos, persistent=False)
+        self.register_buffer("rope_sin", sin, persistent=False)
+
+        self.apply(self._init_weights)
+        # scaled init for residual output projections
+        for name, p in self.named_parameters():
+            if name.endswith("wo.weight") or name.endswith("down.weight"):
+                nn.init.normal_(p, mean=0.0, std=0.02 / math.sqrt(2 * cfg.n_layers))
+
+    @staticmethod
+    def _init_weights(m):
+        if isinstance(m, nn.Linear):
+            nn.init.normal_(m.weight, mean=0.0, std=0.02)
+        elif isinstance(m, nn.Embedding):
+            nn.init.normal_(m.weight, mean=0.0, std=0.02)
+
+    def forward(self, idx, targets=None, kv_caches=None, start_pos: int = 0):
+        B, T = idx.shape
+        assert start_pos + T <= self.cfg.max_seq_len
+        x = self.embed(idx)
+        cos = self.rope_cos[start_pos : start_pos + T]
+        sin = self.rope_sin[start_pos : start_pos + T]
+
+        for i, layer in enumerate(self.layers):
+            x = layer(x, cos, sin, None if kv_caches is None else kv_caches[i])
+
+        x = self.norm(x)
+
+        if targets is None:
+            # inference: only the last position's logits are needed
+            return self.lm_head(x[:, -1:, :]), None
+
+        logits = self.lm_head(x)
+        loss = F.cross_entropy(
+            logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-100
+        )
+        if self.cfg.n_experts > 0:
+            loss = loss + 0.01 * sum(l.mlp.aux_loss for l in self.layers)
+        return logits, loss
+
+    @torch.no_grad()
+    def generate(
+        self,
+        idx,
+        max_new_tokens: int,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        top_p: float | None = None,
+        eos_id: int | None = None,
+    ):
+        self.eval()
+        caches = [dict(k=None, v=None) for _ in self.layers]
+
+        # prefill: run the whole prompt once, fill the cache
+        logits, _ = self(idx, kv_caches=caches, start_pos=0)
+        pos = idx.size(1)
+
+        for _ in range(max_new_tokens):
+            logits = logits[:, -1, :] / max(temperature, 1e-5)
+            if top_k is not None:
+                v, _ = logits.topk(min(top_k, logits.size(-1)))
+                logits[logits < v[:, [-1]]] = -float("inf")
+            if top_p is not None:
+                sorted_logits, sorted_idx = logits.sort(descending=True)
+                cum = sorted_logits.softmax(-1).cumsum(-1)
+                remove = cum - sorted_logits.softmax(-1) > top_p
+                sorted_logits[remove] = -float("inf")
+                logits = torch.full_like(logits, -float("inf")).scatter(
+                    1, sorted_idx, sorted_logits
+                )
+
+            next_tok = torch.multinomial(logits.softmax(-1), 1)
+            idx = torch.cat([idx, next_tok], dim=1)
+            if eos_id is not None and (next_tok == eos_id).all():
+                break
+            if pos >= self.cfg.max_seq_len:
+                break
+            # decode: feed only the new token, reuse cache
+            logits, _ = self(next_tok, kv_caches=caches, start_pos=pos)
+            pos += 1
+        return idx
+
+    def num_params(self, non_embedding: bool = True):
+        n = sum(p.numel() for p in self.parameters())
+        if non_embedding:
+            n -= self.embed.weight.numel()
+        return n
